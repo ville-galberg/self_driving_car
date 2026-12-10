@@ -1,0 +1,85 @@
+% ---------------------------------------------------------------------
+%  Number sets and basic notation
+% ---------------------------------------------------------------------
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Sphere}{\mathbb{S}}
+
+% Vectors are bold lowercase, matrices bold uppercase.
+\newcommand{\vt}[1]{\bm{#1}}                 % vector:  \vt{x}
+\newcommand{\mt}[1]{\bm{#1}}                 % matrix:  \mt{A}
+\newcommand{\T}{^{\mathsf{T}}}               % transpose
+\newcommand{\inv}{^{-1}}
+\newcommand{\eye}{\mt{I}}
+\newcommand{\zerovec}{\vt{0}}
+
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+\DeclarePairedDelimiter{\set}{\{}{\}}
+\DeclarePairedDelimiter{\inner}{\langle}{\rangle}
+
+% ---------------------------------------------------------------------
+%  Probability and estimation
+% ---------------------------------------------------------------------
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Normal}{\mathcal{N}}
+\newcommand{\given}{\mid}
+\newcommand{\est}[1]{\hat{#1}}
+\newcommand{\pred}[1]{#1^{-}}                % a priori / predicted estimate
+
+% ---------------------------------------------------------------------
+%  Optimisation and learning
+% ---------------------------------------------------------------------
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\relu}{ReLU}
+\DeclareMathOperator{\softmax}{softmax}
+\newcommand{\Loss}{\mathcal{L}}
+\newcommand{\Data}{\mathcal{D}}
+\newcommand{\Model}{f_{\vt{\theta}}}
+\newcommand{\params}{\vt{\theta}}
+\newcommand{\grad}{\nabla}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\dd}[2]{\frac{\mathrm{d} #1}{\mathrm{d} #2}}
+\newcommand{\conv}{\ast}
+
+% ---------------------------------------------------------------------
+%  Geometry / vehicle state
+% ---------------------------------------------------------------------
+\newcommand{\SEthree}{\mathrm{SE}(3)}
+\newcommand{\SOthree}{\mathrm{SO}(3)}
+\newcommand{\camK}{\mt{K}}                   % camera intrinsics
+\newcommand{\wheelbase}{L}
+\newcommand{\steer}{\delta}
+\newcommand{\heading}{\psi}
+
+% ---------------------------------------------------------------------
+%  Drafting helpers -- delete \todo definition before "publishing"
+% ---------------------------------------------------------------------
+\newcommand{\todo}[1]{{\color{red}\sffamily\small [TODO: #1]}}
+\newcommand{\note}[1]{{\color{blue}\sffamily\small [note: #1]}}
+\newcommand{\wentwrong}[1]{{\color{orange!80!black}\sffamily\small [failure: #1]}}
+
+% ---------------------------------------------------------------------
+%  Sensors
+% ---------------------------------------------------------------------
+% Prose name of the sensor suite; follows the \ifwithlidar switch.
+\newcommand{\sensorsuite}{\ifwithlidar camera, radar and lidar\else camera and radar\fi}
+
+\newcommand{\rng}{r}                         % radar range
+\newcommand{\rr}{\dot{r}}                    % radial velocity (range rate)
+\newcommand{\az}{\varphi}                    % azimuth
+\newcommand{\el}{\vartheta}                  % elevation
+\newcommand{\meas}[1]{\vt{z}^{(#1)}}         % measurement from sensor #1
+\newcommand{\hfun}[1]{h^{(#1)}}              % measurement model of sensor #1
+\newcommand{\Rcov}[1]{\mt{R}^{(#1)}}         % measurement noise of sensor #1
+\newcommand{\innov}{\vt{\nu}}                % innovation
+\newcommand{\Scov}{\mt{S}}                   % innovation covariance

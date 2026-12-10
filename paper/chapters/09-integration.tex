@@ -1,0 +1,33 @@
+\chapter{System Integration}
+\label{ch:integration}
+
+\section{Runtime architecture}
+\todo{How the four modules are wired: process or thread layout, message passing,
+and the rate at which each stage runs. Perception at \todo{X} Hz, control at
+\todo{Y} Hz; explain how the mismatch is handled (zero-order hold, extrapolation
+via the filter).}
+
+\section{Sensor timing}
+\todo{Rates of camera, radar, GNSS and IMU; how timestamps are assigned; whether
+synchronous mode is kept. Every measurement enters the stack through the
+interface of \cref{sec:meas-interface}, so timing is handled in one place
+(\cref{sec:async}).}
+
+\section{Latency}
+\todo{Measure it, do not estimate it. End-to-end latency from shutter to actuation,
+broken down per stage. Then compute the distance travelled during that latency at
+\SI{50}{km/h} and argue whether the control law compensates for
+it. Latency is a control problem, not an engineering annoyance.}
+
+\section{Failure handling}
+\todo{What happens when perception returns nothing, when the filter diverges,
+when the planner finds no feasible trajectory. Define the fallback behaviour
+(controlled stop) and show it triggering.}
+
+\section{Moving the runtime to C++}
+\todo{Optional, and only once the Python loop works end to end. The CARLA C++
+client API plus ONNX Runtime or LibTorch for inference. Report the latency
+difference honestly --- if it is not the bottleneck, say so.}
+
+\section{What went wrong}
+\wentwrong{Running list.}

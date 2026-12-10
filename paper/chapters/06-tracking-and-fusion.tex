@@ -1,0 +1,148 @@
+\chapter{Object Tracking and Sensor Fusion}
+\label{ch:fusion}
+
+\section{Problem}
+\todo{At every step the tracker receives an unordered set of measurements from
+several sensors, some of which are false alarms, and must maintain a set of
+tracks of unknown size. Two problems are interleaved: \emph{estimation} (given
+which measurement belongs to which object, update the object) and
+\emph{association} (decide which belongs to which). The first is the Kalman
+filter of \cref{ch:state-estimation} again; the second is new.}
+
+\section{Fusion architecture}
+\todo{Centralised, measurement-level fusion: one tracker consumes measurements
+from all sensors through the interface of \cref{sec:meas-interface}. Compare
+with track-to-track fusion (a tracker per sensor, then fuse tracks) and explain
+why the latter is harder to do correctly: the per-sensor tracks share process
+noise, so their errors are correlated and naive fusion is overconfident. The
+chosen architecture is also what makes adding a sensor cheap.}
+
+\section{Track state and motion model}
+Each track carries $\vt{x} = (p_x, p_y, v_x, v_y)\T$ in
+\todo{world or ego frame --- decide and justify; the world frame makes the motion
+model simple but needs the ego estimate to transform every measurement} with the
+constant-velocity model
+\begin{equation}
+  \vt{x}_{k+1} = \mt{F}\vt{x}_k + \vt{w}_k,
+  \qquad
+  \mt{F} = \begin{bmatrix} \eye & \Delta t\,\eye \\ \zerovec & \eye \end{bmatrix},
+  \qquad
+  \mt{Q} = \sigma_a^2
+  \begin{bmatrix} \tfrac{\Delta t^4}{4}\eye & \tfrac{\Delta t^3}{2}\eye \\
+                  \tfrac{\Delta t^3}{2}\eye & \Delta t^2\eye \end{bmatrix}.
+\end{equation}
+\todo{Derive $\mt{Q}$ from piecewise-constant white acceleration noise,
+$\mt{Q} = \sigma_a^2\,\vt{g}\vt{g}\T$ with $\vt{g} = (\tfrac12\Delta t^2, \Delta t)\T$
+per axis. Discuss when constant velocity is not enough (turning vehicles) and
+what CTRV would change.}
+
+\section{Sensor measurement models}
+\label{sec:meas-models}
+Every sensor supplies a triple $(\hfun{s}, \mt{H}^{(s)}, \Rcov{s})$. The tracker
+code never branches on sensor type.
+
+\subsection{Radar}
+With relative position $\vt{p}$ and relative velocity $\vt{v}$ in
+$\mathcal{F}_R$,
+\begin{equation}
+  \hfun{\text{radar}}(\vt{x}) =
+  \begin{bmatrix}
+    \norm{\vt{p}} \\
+    \operatorname{atan2}(p_y, p_x) \\
+    \dfrac{\vt{p}\T\vt{v}}{\norm{\vt{p}}}
+  \end{bmatrix}.
+\end{equation}
+\todo{Derive the $3\times4$ Jacobian by hand. Handle the angle wrap-around in the
+innovation --- a bearing residual of $2\pi - \epsilon$ is really $-\epsilon$.
+Since $\hfun{\text{radar}}$ is nonlinear, consider the unscented transform
+\citep{julier2004unscented} and compare against the EKF linearisation.}
+
+\subsection{Camera}
+From \cref{sec:camera-meas}, $\meas{\text{cam}} = (\az_{\text{cam}}, Z)\T$ with
+a range variance growing as $Z^4$.
+\todo{Write $\hfun{\text{cam}}$ and its Jacobian. Alternatively use bearing only
+and let radar supply range; compare both.}
+
+\ifwithlidar
+\subsection{Lidar}
+$\meas{\text{lidar}} = (x, y)\T$ in the vehicle frame, so after the frame
+transform the model is linear: $\mt{H}^{(\text{lidar})} = [\,\eye\;\; \zerovec\,]$.
+\todo{Covariance from the clustering in \cref{ch:lidar}.}
+\fi
+
+\subsection{Why fusing helps}
+\begin{proposition}
+For two independent Gaussian estimates of the same position with covariances
+$\mt{P}_1, \mt{P}_2$, the fused estimate has covariance
+$\mt{P} = (\mt{P}_1\inv + \mt{P}_2\inv)\inv$, and $\mt{P} \preceq \mt{P}_1$,
+$\mt{P} \preceq \mt{P}_2$ in the Loewner order.
+\end{proposition}
+\todo{Prove it. Then apply it to the two ellipses from \cref{sec:radar-model}:
+camera is long along the line of sight, radar is long across it, and the fused
+ellipse is small in both directions. Plot it with real covariances. This
+proposition is the formal justification for the sensor suite.}
+
+\section{Gating}
+For a track with predicted state $\pred{\est{\vt{x}}}$ and a measurement
+$\vt{z}$ from sensor $s$, the innovation and its covariance are
+\begin{equation}
+  \innov = \vt{z} - \hfun{s}(\pred{\est{\vt{x}}}),
+  \qquad
+  \Scov = \mt{H}^{(s)}\pred{\mt{P}}\mt{H}^{(s)\mathsf{T}} + \Rcov{s},
+\end{equation}
+and the measurement is admitted if
+\begin{equation}
+  d^2 = \innov\T\Scov\inv\innov \le \gamma .
+\end{equation}
+\todo{Show that $d^2 \sim \chi^2_{m_s}$ when the measurement belongs to the track,
+and choose $\gamma$ as a quantile of that distribution. Note that the gate is
+sensor-specific only through $m_s$, which the interface already provides.}
+
+\section{Data association}
+\todo{Global nearest neighbour: build the cost matrix
+$c_{ij} = d_{ij}^2 + \ln\det\Scov_{ij}$ (the negative log-likelihood, not just
+the Mahalanobis distance --- explain why the determinant term matters), set
+gated-out entries to infinity, and solve the assignment problem with the Hungarian
+algorithm \citep{kuhn1955hungarian}. State its $\mathcal{O}(n^3)$ complexity and
+prove correctness or cite your algorithms course. Mention JPDA
+\citep{barshalom2011tracking} as the extension for dense traffic.}
+
+\section{Track management}
+\todo{Tentative, confirmed and deleted states; $M$-of-$N$ confirmation; deletion
+after missed updates or when $\tr\mt{P}$ exceeds a bound. Radar-only tracks
+never get a class; camera-only tracks have poor range. Decide what a track needs
+before planning is allowed to react to it.}
+
+\section{Class estimation}
+\todo{Maintain a categorical belief over classes per track, updated by camera
+detections with a Bayesian update using the detector's confusion matrix as the
+likelihood. Radar updates leave the class belief unchanged.}
+
+\section{Asynchronous measurements}
+\label{sec:async}
+\todo{Process measurements in timestamp order, predicting each track forward to
+the measurement time before updating. If a measurement arrives late (older than
+the last update), explain the choice: drop it, buffer and re-run, or apply an
+out-of-sequence update.}
+
+\section{Adding a sensor}
+\label{sec:adding-sensor}
+To add a sensor $s$ to the stack:
+\begin{enumerate}
+  \item add its blueprint and mounting $\mt{T}_{Vs}$ to the rig config;
+  \item write a processing step that emits measurements in the interface of
+        \cref{sec:meas-interface};
+  \item supply $\hfun{s}$, $\mt{H}^{(s)}$ and $\Rcov{s}$ (\cref{sec:meas-models});
+  \item add it to the ablation in \cref{ch:evaluation}.
+\end{enumerate}
+Nothing in the tracker, the ego filter, the planner or the controllers changes.
+\todo{If this list ever grows, the interface has leaked and should be fixed
+rather than the list extended.}
+
+\section{Results}
+\todo{Tracking metrics (MOTA/MOTP \citep{bernardin2008clear} and HOTA
+\citep{luiten2021hota}); lead-vehicle range and range-rate RMSE for camera only,
+radar only and fused; NIS per sensor to check each $\Rcov{s}$.}
+
+\section{What went wrong}
+\wentwrong{Running list.}

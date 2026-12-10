@@ -1,0 +1,79 @@
+\chapter{Planning}
+\label{ch:planning}
+
+\section{Hierarchy}
+\todo{Three layers: global route (mission), behaviour (discrete decision), local
+trajectory (continuous). Justify the split --- it exists because searching for a
+continuous trajectory over the whole map is intractable, not because it is
+elegant.}
+
+\section{Global route}
+\todo{The road network as a directed graph built from the OpenDRIVE map; edge
+weights; Dijkstra or A$^\star$ with an admissible heuristic. State and prove
+admissibility of the Euclidean heuristic for this cost. Cross-reference your
+algorithms coursework rather than re-deriving the shortest-path proofs.}
+
+\section{Behaviour layer}
+\todo{A finite state machine over
+$\{\textsc{LaneFollow}, \textsc{FollowVehicle}, \textsc{Stop}, \textsc{EmergencyBrake}\}$.
+Give the transition table and guard conditions explicitly. Discuss hysteresis:
+without it the machine chatters between states at the threshold and the car
+oscillates.}
+
+\section{The Frenet frame}
+Let $\vt{r}(s)$ be the reference centreline parameterised by arclength $s$, with
+unit tangent $\vt{t}(s) = \vt{r}'(s)$ and normal $\vt{n}(s)$. Any nearby point is
+written
+\begin{equation}
+  \label{eq:frenet}
+  \vt{p} = \vt{r}(s) + d\,\vt{n}(s),
+\end{equation}
+giving longitudinal coordinate $s$ and lateral offset $d$.
+
+\todo{Derive the Frenet--Serret relations in the plane,
+$\vt{t}' = \kappa \vt{n}$, $\vt{n}' = -\kappa\vt{t}$, and use them to convert
+velocity and acceleration between Cartesian and Frenet coordinates. State the
+validity condition $\abs{d} < 1/\abs{\kappa}$ --- the transform is singular at the
+centre of curvature, which is exactly the failure you will hit on tight
+roundabouts.}
+
+\section{Trajectory generation}
+\begin{proposition}[Jerk-optimal trajectories are quintic]
+Among all $C^2$ trajectories $d(t)$ on $[0,T]$ satisfying fixed boundary
+conditions on position, velocity and acceleration, the minimiser of
+\begin{equation}
+  J = \int_0^T \dddot{d}(t)^2\, \mathrm{d}t
+\end{equation}
+is a quintic polynomial in $t$.
+\end{proposition}
+\todo{Prove it with the Euler--Lagrange equation: the functional depends on
+$\dddot{d}$, so the Euler--Poisson equation gives $d^{(6)}(t) = 0$, hence a
+degree-5 polynomial. Then solve the resulting $6\times6$ linear system for the
+coefficients from the boundary conditions and write it out. Do the same for
+the longitudinal quartic when terminal position is free but terminal velocity is
+fixed.}
+
+\section{Obstacles from tracks}
+\todo{Obstacles come from confirmed tracks (\cref{ch:fusion}), never from raw
+detections. Predict each track forward over the planning horizon with its motion
+model, and inflate its footprint with the growing position covariance
+$\mt{F}^k\mt{P}\mt{F}^{k\mathsf{T}} + \dots$ so that uncertain objects are
+given more room. Show how the radar's velocity estimate changes the prediction
+compared with camera-only tracks.}
+
+\section{Sampling and cost}
+\todo{Sample a lattice of terminal states $(d_T, s_T, \dot{s}_T)$, generate the
+polynomial connecting each to the current state, and score with
+\begin{equation}
+  C = w_j J_{\text{jerk}} + w_t T + w_d (d_T - d_{\text{ref}})^2 + w_o C_{\text{obstacle}} .
+\end{equation}
+Give the actual weights used and be honest that they were tuned by hand. Describe
+the collision check (circle approximation of the vehicle footprint, and why
+circles rather than rectangles).}
+
+\section{Results}
+\todo{Planned vs.\ executed trajectories; computation time per cycle;
+behaviour in the scripted scenarios of \cref{ch:evaluation}.}
+
+\section{What went wrong}
+\wentwrong{Running list.}

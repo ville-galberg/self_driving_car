@@ -1,0 +1,61 @@
+% =====================================================================
+%  An Autonomous Driving Stack in CARLA
+%  Working notes / write-up
+%
+%  Build:  make            (or: latexmk -pdf main.tex)
+% =====================================================================
+\documentclass[11pt,a4paper]{report}
+
+% ---------------------------------------------------------------------
+%  SENSOR CONFIGURATION
+%  The stack is camera + radar. Flip the line below to \withlidartrue
+%  to pull in the lidar chapter, the lidar sections in the sensor,
+%  fusion and evaluation chapters, and the lidar rows in every table.
+% ---------------------------------------------------------------------
+\newif\ifwithlidar
+\withlidarfalse
+
+\input{preamble}
+\input{macros}
+
+\title{\textbf{An Autonomous Driving Stack in CARLA}\\[0.4em]
+       \large Perception, Sensor Fusion, State Estimation, Planning and Control\\
+       \large with \sensorsuite, Derived and Implemented from Scratch}
+\author{Ville Villads Galberg Sørensen}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\todo{Write this last. One paragraph: what was built, which sensors, what was
+implemented from scratch versus taken off the shelf, what the evaluation shows
+--- in particular what radar adds over camera alone --- and what failed.}
+\end{abstract}
+
+\tableofcontents
+
+\input{chapters/01-introduction}
+\input{chapters/02-simulation-and-sensors}
+\input{chapters/03-camera-perception}
+\input{chapters/04-radar-processing}
+\ifwithlidar
+  \input{chapters/04b-lidar-processing}
+\fi
+\input{chapters/05-ego-state-estimation}
+\input{chapters/06-tracking-and-fusion}
+\input{chapters/07-planning}
+\input{chapters/08-control}
+\input{chapters/09-integration}
+\input{chapters/10-evaluation}
+\input{chapters/11-conclusion}
+
+\appendix
+\input{appendix/a-backprop-from-scratch}
+\input{appendix/b-notation}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

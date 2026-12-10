@@ -1,0 +1,29 @@
+\chapter{Backpropagation from Scratch}
+\label{ch:backprop}
+
+\section{Motivation}
+\todo{The driving model is trained with an autodiff framework. To make sure the
+mechanism is understood and not merely used, a minimal reverse-mode autodiff
+engine and a small convolutional network were implemented from first principles
+and validated on MNIST-scale data. This appendix documents that exercise.}
+
+\section{Reverse-mode automatic differentiation}
+\todo{The computation graph; the chain rule as a product of Jacobians; why
+reverse mode costs $\mathcal{O}(1)$ forward passes for a scalar loss while
+forward mode costs $\mathcal{O}(d)$. Derive the vector-Jacobian product for each
+primitive used.}
+
+\section{Gradient checking}
+For each parameter $\theta_i$, compare the analytic gradient against
+\begin{equation}
+  \pd{\Loss}{\theta_i} \approx \frac{\Loss(\params + \epsilon \vt{e}_i) - \Loss(\params - \epsilon\vt{e}_i)}{2\epsilon} .
+\end{equation}
+\todo{Derive the $\mathcal{O}(\epsilon^2)$ error of the central difference from
+Taylor's theorem, and explain the tension with floating-point cancellation that
+makes very small $\epsilon$ worse, not better. Report the relative error achieved
+and the $\epsilon$ used.}
+
+\section{Results}
+\todo{Accuracy of the from-scratch implementation versus the framework
+implementation on the same task, and the speed difference. The point is
+correctness, not competitiveness.}

@@ -1,0 +1,170 @@
+\chapter{Camera Perception}
+\label{ch:perception}
+
+\section{Overview}
+\todo{The camera perception module maps an image $\vt{x} \in \R^{H\times W\times 3}$
+to a structured scene description. Three tasks are solved: semantic segmentation,
+lane geometry, and 2D object detection. Lanes and segmentation feed planning
+directly; detections are turned into measurements for the tracker
+(\cref{sec:camera-meas}). No pretrained weights are used; state what that costs.}
+
+\section{Convolution as a linear operator}
+For an input $\vt{x}$ and kernel $\vt{w}$, the (cross-correlation) layer used in
+practice is
+\begin{equation}
+  \label{eq:conv}
+  y_{i,j,k} \;=\; b_k \;+\; \sum_{c=1}^{C}\sum_{u=-r}^{r}\sum_{v=-r}^{r}
+    w_{u,v,c,k}\, x_{\,i+u,\; j+v,\; c} .
+\end{equation}
+
+\begin{proposition}
+The map $\vt{x} \mapsto \vt{y}$ defined by \cref{eq:conv} is linear, and can be
+written $\vt{y} = \mt{W}\vt{x} + \vt{b}$ for a sparse, block-Toeplitz matrix
+$\mt{W}$ with tied weights.
+\end{proposition}
+\todo{Prove it, and write out $\mt{W}$ for a tiny example ($3\times3$ input,
+$2\times2$ kernel). This makes the backward pass in \cref{sec:backprop-conv}
+obvious rather than magical: the gradient w.r.t.\ the input is $\mt{W}\T$ applied
+to the upstream gradient, which is itself a convolution with the flipped kernel.}
+
+\subsection{Receptive field and dilation}
+\todo{Recurrence for the receptive field of a stack of layers,
+$R_\ell = R_{\ell-1} + (k_\ell - 1)\prod_{i<\ell} s_i$. Justify the depth of the
+encoder by the receptive field actually needed to see a whole lane marking.}
+
+\subsection{Output size, padding and stride}
+\begin{equation}
+  H_{\text{out}} = \left\lfloor \frac{H_{\text{in}} + 2p - d(k-1) - 1}{s} \right\rfloor + 1 .
+\end{equation}
+\todo{Derive; then state the padding convention chosen so the encoder--decoder
+skip connections line up exactly. Off-by-one here costs an afternoon.}
+
+\section{Architecture}
+\todo{Encoder--decoder with skip connections. Give the layer table
+(layer, kernel, stride, channels, output resolution) and the parameter count.
+Justify each downsampling stage. Explain why transposed convolution was or was
+not used for upsampling (checkerboard artefacts vs.\ bilinear + conv).}
+
+\section{Normalisation and activation}
+Batch normalisation over a minibatch $\mathcal{B}$:
+\begin{equation}
+  \est{x}_i = \frac{x_i - \mu_\mathcal{B}}{\sqrt{\sigma^2_\mathcal{B} + \epsilon}},
+  \qquad y_i = \gamma \est{x}_i + \beta .
+\end{equation}
+\todo{Derive $\pd{\Loss}{\gamma}$, $\pd{\Loss}{\beta}$ and---the interesting
+one---$\pd{\Loss}{x_i}$, remembering that $\mu_\mathcal{B}$ and
+$\sigma^2_\mathcal{B}$ both depend on every $x_i$. Then explain the train/eval
+discrepancy caused by running statistics, which will eventually bite you when the
+model behaves differently in the driving loop than on the validation set.}
+
+\section{Loss functions}
+
+\subsection{Cross-entropy from maximum likelihood}
+With $\Model$ producing logits $\vt{z}$ and $p_k = \softmax(\vt{z})_k$, the
+negative log-likelihood of the labelled data $\Data$ under a categorical model is
+\begin{equation}
+  \label{eq:ce}
+  \Loss_{\text{CE}}(\params) = -\frac{1}{\abs{\Data}}\sum_{(\vt{x},y)\in\Data}
+      \log p_{y}(\vt{x};\params).
+\end{equation}
+\todo{Derive \cref{eq:ce} from $\argmax_{\params} \prod_i p(y_i\given \vt{x}_i;\params)$.
+Then show $\pd{\Loss_{\text{CE}}}{\vt{z}} = \vt{p} - \vt{e}_y$, the cleanest
+result in the whole chapter and the reason softmax and cross-entropy are always
+fused in implementations.}
+
+\subsection{Class imbalance}
+\todo{Road pixels outnumber pedestrian pixels by orders of magnitude. Compare
+class-weighted cross-entropy, focal loss $\Loss = -(1-p_y)^\gamma \log p_y$, and
+the soft Dice / IoU losses. Give the gradient of at least one of them. Report an
+ablation in \cref{ch:evaluation}.}
+
+\subsection{Detection losses}
+\todo{For the centre-point detector: a heatmap loss (focal on a Gaussian-splatted
+target), an $L_1$ loss on box size, and an offset loss for the quantisation error
+introduced by the output stride. Write down the Gaussian splat
+$\exp(-\frac{(u-\est{u})^2+(v-\est{v})^2}{2\sigma^2})$ and how $\sigma$ is chosen
+from the box size.}
+
+\section{Optimisation}
+Training minimises $\Loss(\params)$ over $\params \in \R^d$ with $d$ in the
+millions and $\Loss$ non-convex. Stochastic gradient descent iterates
+\begin{equation}
+  \params_{t+1} = \params_t - \eta_t \, \est{\grad}\Loss(\params_t),
+  \qquad \E[\est{\grad}\Loss] = \grad\Loss .
+\end{equation}
+
+\begin{theorem}[Convergence of GD on $L$-smooth convex objectives]
+\todo{State and prove the standard $\mathcal{O}(1/t)$ result for step size
+$\eta \le 1/L$. Then be explicit that none of its hypotheses hold here, and
+explain what is actually being relied on in practice.}
+\end{theorem}
+
+\subsection{Momentum and Adam}
+\todo{Heavy-ball momentum as a discretised second-order ODE; why it helps in
+ill-conditioned valleys (condition number of the Hessian). Then Adam: the
+bias-corrected first and second moment estimates, and the derivation of the
+correction factors $1/(1-\beta_1^t)$ and $1/(1-\beta_2^t)$.}
+
+\subsection{Learning-rate schedule}
+\todo{Warmup and cosine decay, with the schedule actually used and a plot.}
+
+\section{Regularisation and augmentation}
+\todo{Weight decay (and why it is not the same as $L_2$ in Adam), dropout,
+and geometric/photometric augmentation. Note which augmentations are illegal
+here: horizontal flipping changes the sign of the steering label and swaps
+left/right lane semantics.}
+
+\section{Backpropagation through a convolutional layer}
+\label{sec:backprop-conv}
+\todo{Derive $\pd{\Loss}{\vt{w}}$ and $\pd{\Loss}{\vt{x}}$ for \cref{eq:conv},
+showing that both are themselves convolutions. Cross-reference the from-scratch
+implementation in \cref{ch:backprop}.}
+
+\section{Lane geometry extraction}
+\todo{From the segmentation mask to a usable lane model: connected components,
+lift to bird's-eye view via the homography of \cref{sec:ipm}, then least-squares
+fit of $x(y) = a_0 + a_1 y + a_2 y^2 + a_3 y^3$. Write out the normal equations
+$\mt{A}\T\mt{A}\vt{a} = \mt{A}\T\vt{b}$ and discuss conditioning; mention RANSAC
+for outlier rejection and derive the required iteration count
+$N = \log(1-p)/\log(1-w^n)$.}
+
+\section{Detections as measurements}
+\label{sec:camera-meas}
+A detected box is only useful to the tracker in \cref{ch:fusion} once it is
+expressed as a measurement in the sense of \cref{sec:meas-interface}. Two
+quantities are extracted.
+
+\paragraph{Bearing.} From the horizontal box centre $u$,
+\begin{equation}
+  \az_{\text{cam}} = \arctan\!\left(\frac{u - c_x}{f_x}\right),
+\end{equation}
+which is precise: a few pixels of error is a small fraction of a degree.
+
+\paragraph{Range.} Under the flat-ground assumption of \cref{sec:ipm}, a camera
+at height $h_c$ sees the ground contact point of an object at image row
+$v_b$ (the bottom edge of the box) at depth
+\begin{equation}
+  \label{eq:mono-range}
+  Z = \frac{f_y\, h_c}{v_b - c_y}.
+\end{equation}
+\todo{Differentiate \cref{eq:mono-range} to get
+$\sigma_Z \approx \frac{Z^2}{f_y h_c}\,\sigma_{v}$: monocular range error grows
+\emph{quadratically} with distance. Put in real numbers from your camera: at
+\SI{50}{m}, what does a 2-pixel error in $v_b$ cost in metres? This number is the
+quantitative argument for radar.}
+
+\paragraph{Class.} The class posterior from the detector head is carried as a
+categorical distribution, not just the argmax, so the tracker can accumulate
+evidence across frames.
+
+\todo{Estimate $\Rcov{\text{cam}}$ empirically: collect residuals between detected
+and ground-truth bearing and range on the validation set, and fit the covariance
+as a function of range. Do not guess it.}
+
+\section{Results}
+\todo{mIoU per class, per weather preset; mAP for detection; bearing and range error of detections-as-measurements versus distance; inference latency in
+milliseconds and what that implies for the control loop rate. Qualitative failure
+images, chosen honestly.}
+
+\section{What went wrong}
+\wentwrong{Running list.}

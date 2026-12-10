@@ -1,0 +1,69 @@
+\chapter{Evaluation}
+\label{ch:evaluation}
+
+\section{Experimental protocol}
+\todo{Fixed maps, seeds, weather presets and traffic density. Number of
+repetitions per configuration. A single run is a story, not a measurement.}
+
+\section{Metrics}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Metric & Definition & Module \\
+\midrule
+Route completion      & fraction of route driven before failure        & system \\
+Collisions per km     & \todo{define what counts}                      & system \\
+Lane invasions per km & \todo{define}                                  & system \\
+Mean lateral error    & $\frac{1}{T}\int_0^T \abs{d(t)}\,\mathrm{d}t$  & control \\
+Gap-keeping error     & RMS of $g - g_{\text{des}}$ (\cref{sec:acc})   & control \\
+mIoU                  & \todo{define}                                  & camera \\
+mAP@0.5               & \todo{define}                                  & camera \\
+Ego-velocity RMSE     & Doppler estimate vs.\ ground truth             & radar \\
+Position RMSE         & \todo{define}                                  & ego filter \\
+HOTA, MOTA            & \citet{luiten2021hota,bernardin2008clear}      & tracker \\
+Lead range RMSE       & fused track vs.\ ground-truth gap              & tracker \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Scenarios}
+\todo{One subsection each, success criterion stated before results:
+lane keeping on straights and curves; lead vehicle braking hard; cut-in from the
+adjacent lane; pedestrian crossing; traffic light; and night and fog, where the
+camera degrades and radar should not.}
+
+\todo{Check whether CARLA's radar degrades in rain and fog at all. If it does
+not, the bad-weather comparison favours radar unfairly; say so explicitly.}
+
+\section{The sensor ablation}
+This is the central experiment. Every row uses the same seeds and scenarios.
+
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Sensors & Collisions/km & Lead range RMSE & HOTA & Gap error & Route compl. \\
+\midrule
+Camera only        & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} \\
+Radar only$^\ast$  & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} \\
+Camera + radar     & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} \\
+\ifwithlidar
+Camera + lidar          & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} \\
+Camera + radar + lidar  & \todo{} & \todo{} & \todo{} & \todo{} & \todo{} \\
+\fi
+\bottomrule
+\end{tabular}
+\end{center}
+{\small $^\ast$Lanes still from camera; radar supplies all objects.}
+
+\todo{Interpret per scenario, not just in aggregate: the claim to test is that
+radar helps most where the camera's range error is largest (far lead vehicles,
+fast closing speeds, poor visibility).}
+
+\section{Other ablations}
+\todo{(i) No EKF, raw GNSS; (ii) EKF without the Doppler update;
+(iii) ImageNet-pretrained backbone versus from scratch; (iv) reduced input
+resolution; (v) pure pursuit versus Stanley versus MPC.}
+
+\section{Discussion}
+\todo{Where the stack fails and which module is responsible for each failure
+mode. ``The car crashed'' is not a finding.}

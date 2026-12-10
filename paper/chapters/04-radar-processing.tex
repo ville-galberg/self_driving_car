@@ -1,0 +1,82 @@
+\chapter{Radar Processing}
+\label{ch:radar}
+
+\section{Overview}
+\todo{Raw radar detections are sparse, unlabelled and mixed: returns from the
+road, parked cars, buildings and moving traffic all arrive together. This chapter
+turns them into two products: an estimate of the ego velocity
+(\cref{sec:radar-ego}), consumed by \cref{ch:state-estimation}, and a set of
+object measurements (\cref{sec:radar-objects}), consumed by \cref{ch:fusion}.
+Almost all of it is classical signal processing and least squares, so it can be
+developed off the GPU rig on recorded logs.}
+
+\section{Transforming to the vehicle frame}
+\todo{Apply \cref{eq:radar-cart} then $\mt{T}_{VR}$. Discard detections below a
+height threshold (road surface) and outside a range gate. Justify the thresholds.}
+
+\section{Static and dynamic detections}
+\label{sec:radar-static}
+For a static target, $\vt{v}_{\text{target}} = \zerovec$ and
+\cref{eq:radial-velocity} reduces to
+\begin{equation}
+  \label{eq:static-doppler}
+  \rr_i = -\vt{e}_i\T\vt{v}_{s},
+\end{equation}
+where $\vt{v}_s$ is the velocity of the sensor. For a sensor mounted at offset
+$\vt{\ell}$ from the rear axle of a vehicle with velocity $\vt{v}$ and yaw rate
+$\omega$,
+\begin{equation}
+  \vt{v}_s = \vt{v} + \omega \times \vt{\ell}.
+\end{equation}
+\todo{Derive the rigid-body velocity relation. Then define a detection as
+dynamic if $\abs{\rr_i + \vt{e}_i\T\vt{v}_s} > \tau$ and pick $\tau$ from
+$\sigma_{\rr}$ and the uncertainty of $\vt{v}_s$.}
+
+\section{Ego velocity from Doppler}
+\label{sec:radar-ego}
+Stacking \cref{eq:static-doppler} over the $n$ static detections gives an
+overdetermined linear system in the sensor velocity. In the plane,
+\begin{equation}
+  \underbrace{\begin{bmatrix} \rr_1 \\ \vdots \\ \rr_n \end{bmatrix}}_{\vt{b}}
+  = -\underbrace{\begin{bmatrix} \cos\az_1 & \sin\az_1 \\ \vdots & \vdots \\
+      \cos\az_n & \sin\az_n \end{bmatrix}}_{\mt{A}}
+    \vt{v}_s ,
+  \qquad
+  \est{\vt{v}}_s = -(\mt{A}\T\mt{A})\inv\mt{A}\T\vt{b}.
+\end{equation}
+\todo{Derive the least-squares solution and its covariance
+$\sigma_{\rr}^2(\mt{A}\T\mt{A})\inv$. Discuss conditioning: if all static
+returns lie at nearly the same azimuth, $\mt{A}\T\mt{A}$ is near singular and
+the lateral velocity is unobservable. Compute the condition number on real
+frames and plot it.}
+
+\todo{The catch: \cref{sec:radar-static} needs $\vt{v}_s$ to decide which
+detections are static, and this section needs the static set to estimate
+$\vt{v}_s$. Break the circularity with RANSAC \citep{fischler1981ransac}:
+sample two detections, solve, count inliers, repeat. Moving vehicles become
+outliers automatically. Derive the iteration count for your inlier ratio.
+This is the method of \citet{kellner2013egomotion}.}
+
+\section{Clustering into objects}
+\label{sec:radar-objects}
+\todo{Cluster dynamic detections with DBSCAN \citep{ester1996dbscan} in the
+scaled space $(x, y, \lambda\rr)$: including radial velocity separates two
+cars side by side travelling at different speeds. Explain the choice of
+$\varepsilon$, \texttt{minPts} and $\lambda$, and show a failure case.}
+
+For each cluster $\mathcal{C}$, emit one measurement in the sense of
+\cref{sec:meas-interface}:
+\begin{equation}
+  \meas{\text{radar}} = \left(\bar{\rng},\; \bar{\az},\; \bar{\rr}\right)\T,
+\end{equation}
+\todo{Define the averages (range-weighted? closest point?) and the covariance.
+A car produces several returns spread over its surface, so the cluster centre is
+biased towards the near side; say how that is handled or accepted.}
+
+\section{Results}
+\todo{Ego-velocity RMSE against ground truth, with and without RANSAC; clustering
+precision/recall against ground-truth actors; number of false clusters per
+frame.}
+
+\section{What went wrong}
+\wentwrong{Running list.}

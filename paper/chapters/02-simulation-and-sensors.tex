@@ -1,0 +1,160 @@
+\chapter{The Simulation Environment and Sensor Models}
+\label{ch:simulation}
+
+\section{CARLA architecture}
+\todo{Client--server model, synchronous-mode tick, actors and blueprints, the
+fixed time step $\Delta t$. In synchronous mode every sensor delivers data for
+the same tick, which removes an entire class of timing bugs; say whether that is
+kept or whether sensors run at different rates (\cref{sec:async}).}
+
+\section{Coordinate frames}
+\begin{center}
+\begin{tabular}{@{}llp{7.5cm}@{}}
+\toprule
+Symbol & Frame & Definition \\
+\midrule
+$\mathcal{F}_W$ & World   & \todo{CARLA's left-handed world frame; state the handedness explicitly} \\
+$\mathcal{F}_V$ & Vehicle & \todo{origin at rear axle centre, $x$ forward} \\
+$\mathcal{F}_C$ & Camera  & \todo{$z$ along the optical axis} \\
+$\mathcal{F}_I$ & Image   & pixels, origin at top-left \\
+$\mathcal{F}_R$ & Radar   & \todo{$x$ along boresight} \\
+\ifwithlidar
+$\mathcal{F}_L$ & Lidar   & \todo{define} \\
+\fi
+\bottomrule
+\end{tabular}
+\end{center}
+
+A rigid transform between frames is an element of $\SEthree$,
+\begin{equation}
+  \mt{T}_{BA} =
+  \begin{bmatrix} \mt{R}_{BA} & \vt{t}_{BA} \\ \zerovec\T & 1 \end{bmatrix},
+  \qquad \mt{R}_{BA} \in \SOthree ,
+\end{equation}
+acting on homogeneous points by $\tilde{\vt{p}}_B = \mt{T}_{BA}\,\tilde{\vt{p}}_A$.
+Every sensor $s$ has a fixed mounting transform $\mt{T}_{Vs}$.
+
+\todo{Prove $\mt{T}_{BA}\inv = \begin{bsmallmatrix} \mt{R}\T & -\mt{R}\T\vt{t} \\ \zerovec\T & 1\end{bsmallmatrix}$.}
+
+% =====================================================================
+\section{A common measurement interface}
+\label{sec:meas-interface}
+
+Every sensor in the stack, whatever its physics, is reduced to the same object.
+
+\begin{definition}[Measurement]
+A measurement is a tuple $(t, s, \vt{z}, \mt{R}, \mathcal{F})$: a timestamp $t$,
+a sensor identifier $s$, a value $\vt{z} \in \R^{m_s}$, its noise covariance
+$\mt{R} \in \R^{m_s\times m_s}$, and the frame $\mathcal{F}$ it is expressed in.
+Each sensor additionally provides a measurement model $\hfun{s}$ mapping a
+state to its expected measurement, and its Jacobian $\mt{H}^{(s)}$.
+\end{definition}
+
+\todo{This definition is the extension point of the whole system. The filter in
+\cref{ch:state-estimation} and the tracker in \cref{ch:fusion} are written
+against it and never against a specific sensor, so adding a sensor means adding
+one $(\hfun{s}, \mt{H}^{(s)}, \Rcov{s})$ triple and nothing else. Mirror it one
+to one in code: a \texttt{Measurement} dataclass and a \texttt{SensorModel}
+interface with \texttt{h}, \texttt{jacobian} and \texttt{noise} methods.}
+
+% =====================================================================
+\section{The pinhole camera}
+A point $\vt{p}_C = (X,Y,Z)\T$ in the camera frame projects to
+\begin{equation}
+  \label{eq:projection}
+  \tilde{\vt{u}} \;=\; \camK \vt{p}_C,
+  \qquad
+  \camK = \begin{bmatrix} f_x & 0 & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix},
+  \qquad
+  \vt{u} = \left( \frac{f_x X}{Z} + c_x,\; \frac{f_y Y}{Z} + c_y \right)\T .
+\end{equation}
+For horizontal field of view $\theta_{\text{fov}}$ and image width $W$,
+\begin{equation}
+  \label{eq:focal-from-fov}
+  f_x = f_y = \frac{W}{2\tan(\theta_{\text{fov}}/2)},
+  \qquad c_x = \frac{W}{2}, \qquad c_y = \frac{H}{2}.
+\end{equation}
+\todo{Derive \cref{eq:focal-from-fov} from similar triangles. A pixel determines
+a ray, not a point: this is why the camera alone measures bearing well and
+range badly, and it is the quantitative core of why radar is added.}
+
+\section{Inverse perspective mapping}
+\label{sec:ipm}
+\todo{Flat-ground assumption $Z_W = 0$ turns projection into a homography
+$\mt{H} \in \R^{3\times3}$ between image and road plane. Derive it and state
+where it breaks (hills, pitch under braking). It is used twice: for lane
+geometry (\cref{ch:perception}) and for a weak monocular range estimate
+(\cref{sec:camera-meas}).}
+
+% =====================================================================
+\section{The radar sensor}
+\label{sec:radar-model}
+CARLA's radar returns a set of detections per tick, each with range $\rng$,
+azimuth $\az$, elevation $\el$ and radial velocity $\rr$, expressed in
+$\mathcal{F}_R$. The Cartesian position of a detection is
+\begin{equation}
+  \label{eq:radar-cart}
+  \vt{p}_R = \rng
+  \begin{bmatrix} \cos\el\cos\az \\ \cos\el\sin\az \\ \sin\el \end{bmatrix}
+  = \rng\,\vt{e}(\az,\el),
+\end{equation}
+where $\vt{e}$ is the unit line-of-sight vector. The radial velocity is the
+projection of the relative velocity onto the line of sight,
+\begin{equation}
+  \label{eq:radial-velocity}
+  \rr = \vt{e}\T\left(\vt{v}_{\text{target}} - \vt{v}_{\text{sensor}}\right).
+\end{equation}
+\todo{Check CARLA's sign convention for \texttt{velocity} against
+\cref{eq:radial-velocity} empirically: drive towards a parked car and look at
+the sign. Write the answer here; it is the kind of thing you will forget.}
+
+\subsection{Noise model}
+Radar noise is naturally Gaussian in polar coordinates,
+$\Rcov{\text{radar}} = \diag(\sigma_r^2, \sigma_\az^2, \sigma_{\rr}^2)$.
+\todo{Linearise \cref{eq:radar-cart} to push this covariance to Cartesian
+coordinates and show that the cross-range standard deviation is
+$\approx r\sigma_\az$: radar position uncertainty is an elongated ellipse
+whose long axis is \emph{perpendicular} to the line of sight and grows with
+range. Contrast with the camera in \cref{sec:camera-meas}, whose ellipse is
+elongated \emph{along} the line of sight. Draw both in one figure --- it is the
+single best picture of why the two sensors are fused.}
+
+\todo{Check whether your CARLA version adds noise to radar detections. If it does
+not, add your own with the parameters above and report them, or every radar
+result in this document is optimistic.}
+
+\subsection{Limitations of the simulated radar}
+\todo{Real radar has multipath ghosts, clutter, low elevation resolution and
+reflections from guard rails and manhole covers. State which of these CARLA's
+radar model reproduces and which it does not. The honest conclusion is likely
+that simulated radar is much cleaner than real radar.}
+
+% =====================================================================
+\ifwithlidar
+\section{The lidar sensor}
+\label{sec:lidar-model}
+\todo{Point cloud model: each return is $(x,y,z,\text{intensity})$ in
+$\mathcal{F}_L$, produced by a rotating set of channels. Parameters: channels,
+rotation frequency, points per second, range. Noise: range noise along the beam,
+dropout. Note the motion distortion across one rotation and whether it is
+compensated.}
+\fi
+
+% =====================================================================
+\section{GNSS and IMU}
+\todo{GNSS with additive Gaussian noise; IMU with bias and white noise,
+$\vt{a}_m = \vt{a} + \vt{b}_a + \vt{n}_a$. Carry these symbols into
+\cref{ch:state-estimation}.}
+
+\section{Data collection}
+\todo{The logging harness: synchronous tick, per-sensor streams written with a
+common schema matching \cref{sec:meas-interface}, and a sensor rig defined in a
+config file rather than in code, so adding a sensor is a config change.
+Train/val/test split \emph{by route and weather}, never by random frame.}
+
+\note{Consider recording lidar on a small subset of routes from day one even while
+it is out of scope. It costs disk space only, and it means that if lidar is ever
+added there is already aligned data to develop against.}
+
+\section{What went wrong}
+\wentwrong{Running list.}

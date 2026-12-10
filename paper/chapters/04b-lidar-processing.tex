@@ -1,0 +1,39 @@
+% Included only when \withlidartrue is set in main.tex.
+\chapter{Lidar Processing}
+\label{ch:lidar}
+
+\section{Overview}
+\todo{What lidar was added to fix, and what it produces for the rest of the
+stack: object measurements for \cref{ch:fusion} in the common interface of
+\cref{sec:meas-interface}, and optionally odometry for
+\cref{ch:state-estimation}.}
+
+\section{Ground segmentation}
+\todo{Fit the road plane $\vt{n}\T\vt{p} = d$ with RANSAC; derive the
+least-squares plane fit via the smallest eigenvector of the scatter matrix.
+Remove inliers.}
+
+\section{Clustering and box fitting}
+\todo{Euclidean clustering or DBSCAN on the remaining points; L-shape fitting for
+oriented boxes. Emit one Cartesian measurement $(x,y)$ (and optionally heading and
+extent) per cluster with a linear measurement model.}
+
+\section{Camera--lidar projection}
+\todo{Project points into the image with \cref{eq:projection} and $\mt{T}_{CL}$.
+Use it to (i) supervise monocular depth, (ii) label lidar clusters with the
+camera class.}
+
+\section{Optional: learned 3D detection}
+\todo{A pillar-based detector \citep{lang2019pointpillars}, if the classical
+pipeline is not enough. Check the memory budget on the 12\,GB card first.}
+
+\section{Optional: scan matching}
+\todo{ICP \citep{besl1992icp} for lidar odometry as an additional ego-motion
+measurement.}
+
+\section{Results}
+\todo{Clustering precision/recall; position error of lidar measurements versus
+range.}
+
+\section{What went wrong}
+\wentwrong{Running list.}

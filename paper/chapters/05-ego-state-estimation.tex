@@ -1,0 +1,105 @@
+\chapter{Ego State Estimation}
+\label{ch:state-estimation}
+
+\section{The recursive Bayesian filter}
+Let $\vt{x}_t$ be the state, $\vt{u}_t$ the control input and $\vt{z}_t$ the
+measurement. Under the Markov and conditional-independence assumptions, the
+posterior belief satisfies the recursion
+\begin{align}
+  \label{eq:bayes-predict}
+  p(\vt{x}_t \given \vt{z}_{1:t-1}) &= \int p(\vt{x}_t \given \vt{x}_{t-1},\vt{u}_t)\,
+     p(\vt{x}_{t-1}\given \vt{z}_{1:t-1})\, \mathrm{d}\vt{x}_{t-1}, \\
+  \label{eq:bayes-update}
+  p(\vt{x}_t \given \vt{z}_{1:t}) &= \frac{p(\vt{z}_t\given \vt{x}_t)\,
+     p(\vt{x}_t\given \vt{z}_{1:t-1})}{p(\vt{z}_t \given \vt{z}_{1:t-1})} .
+\end{align}
+\todo{Derive \cref{eq:bayes-predict,eq:bayes-update} from Bayes' rule and the
+law of total probability, stating each independence assumption where it is used.
+Everything else in this chapter is a special case of these two lines.}
+
+\section{Gaussian conditioning}
+\begin{lemma}[Conditioning a joint Gaussian]
+If
+$\begin{bsmallmatrix}\vt{a}\\\vt{b}\end{bsmallmatrix} \sim
+\Normal\!\left(\begin{bsmallmatrix}\vt{\mu}_a\\\vt{\mu}_b\end{bsmallmatrix},
+\begin{bsmallmatrix}\mt{\Sigma}_{aa} & \mt{\Sigma}_{ab}\\ \mt{\Sigma}_{ba} & \mt{\Sigma}_{bb}\end{bsmallmatrix}\right)$,
+then
+\begin{equation}
+  \vt{a} \given \vt{b} \sim \Normal\!\left(
+    \vt{\mu}_a + \mt{\Sigma}_{ab}\mt{\Sigma}_{bb}\inv(\vt{b}-\vt{\mu}_b),\;
+    \mt{\Sigma}_{aa} - \mt{\Sigma}_{ab}\mt{\Sigma}_{bb}\inv\mt{\Sigma}_{ba}\right).
+\end{equation}
+\end{lemma}
+\todo{Prove via the Schur complement. The Kalman gain is then not a formula to
+memorise but simply $\mt{\Sigma}_{ab}\mt{\Sigma}_{bb}\inv$.}
+
+\section{The Kalman filter}
+For the linear-Gaussian model
+$\vt{x}_t = \mt{F}\vt{x}_{t-1} + \mt{B}\vt{u}_t + \vt{w}_t$,
+$\vt{w}_t\sim\Normal(\zerovec,\mt{Q})$ and
+$\vt{z}_t = \mt{H}\vt{x}_t + \vt{v}_t$, $\vt{v}_t\sim\Normal(\zerovec,\mt{R})$:
+\begin{align}
+  \pred{\est{\vt{x}}}_t &= \mt{F}\est{\vt{x}}_{t-1} + \mt{B}\vt{u}_t,
+  &\pred{\mt{P}}_t &= \mt{F}\mt{P}_{t-1}\mt{F}\T + \mt{Q}, \\
+  \mt{K}_t &= \pred{\mt{P}}_t\mt{H}\T\left(\mt{H}\pred{\mt{P}}_t\mt{H}\T + \mt{R}\right)\inv,
+  &&\\
+  \est{\vt{x}}_t &= \pred{\est{\vt{x}}}_t + \mt{K}_t\left(\vt{z}_t - \mt{H}\pred{\est{\vt{x}}}_t\right),
+  &\mt{P}_t &= (\eye - \mt{K}_t\mt{H})\pred{\mt{P}}_t .
+\end{align}
+\todo{Derive all of it from the lemma above. Then verify the two sanity limits:
+$\mt{R}\to\zerovec$ gives $\mt{K}\to\mt{H}\inv$ (trust the measurement
+completely) and $\mt{Q}\to\zerovec$ eventually drives $\mt{K}\to\zerovec$
+(trust the model). Also derive the Joseph form of the covariance update and say
+why it is preferred numerically.}
+
+\section{The extended Kalman filter}
+The motion model here is nonlinear. \todo{Write $\vt{x} = (x, y, \heading, v)\T$
+with the kinematic bicycle model of \cref{sec:bicycle} as $f(\vt{x},\vt{u})$, and
+linearise:
+\begin{equation}
+  \mt{F}_t = \left.\pd{f}{\vt{x}}\right|_{\est{\vt{x}}_{t-1},\vt{u}_t} .
+\end{equation}
+Compute this Jacobian by hand and show it in full --- it is small and it is the
+place where sign errors hide. Then state plainly that the EKF propagates a
+Gaussian through a nonlinear map by pretending the map is affine near the mean,
+so the filter is only as good as that local approximation, and diverges when the
+linearisation point is bad.}
+
+\section{Sensor fusion in practice}
+\todo{Fusing IMU at high rate with GNSS at low rate; handling the different
+update frequencies; the tuning of $\mt{Q}$ and $\mt{R}$, and the fact that these
+are in practice tuned rather than derived. Report the noise parameters actually
+configured in the CARLA sensor blueprints so the numbers are reproducible.}
+
+\section{Radar Doppler as a velocity measurement}
+\label{sec:ekf-radar}
+The ego-velocity estimate of \cref{sec:radar-ego} enters the filter as an
+ordinary measurement in the common interface: $\meas{\text{dop}} = \est{\vt{v}}_s$,
+with covariance from the least-squares fit and
+\begin{equation}
+  \hfun{\text{dop}}(\vt{x}) = \mt{R}_{RV}\left(\vt{v} + \omega\times\vt{\ell}\right).
+\end{equation}
+\todo{Write $\vt{v}$ in terms of the state $(x,y,\heading,v)$, give the Jacobian,
+and show the effect on the filter: GNSS constrains position, Doppler constrains
+velocity directly, and the velocity estimate no longer depends on differentiating
+noisy positions. Plot velocity error with and without this update.}
+
+\ifwithlidar
+\section{Lidar odometry}
+\todo{If scan matching is implemented in \cref{ch:lidar}, add its relative pose
+as a further measurement. Note that relative-pose measurements are correlated
+between consecutive updates, which the standard EKF update ignores.}
+\fi
+
+\section{Consistency checks}
+\todo{Normalised innovation squared (NIS) and its $\chi^2$ distribution: a filter
+whose NIS sits outside the confidence interval is mis-tuned. This is the
+diagnostic that turns filter tuning from guesswork into something testable.}
+
+\section{Results}
+\todo{Position and velocity RMSE against ground truth for: raw GNSS, EKF with
+GNSS+IMU, EKF with GNSS+IMU+Doppler. NIS plot; behaviour during GNSS dropout,
+where Doppler should keep the velocity estimate alive.}
+
+\section{What went wrong}
+\wentwrong{Running list.}

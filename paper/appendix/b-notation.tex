@@ -1,0 +1,31 @@
+\chapter{Notation}
+\label{ch:notation}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\vt{x}$, $\vt{u}$, $\vt{z}$ & state, control input, measurement \\
+$\mt{R}$, $\vt{t}$, $\mt{T}$ & rotation, translation, rigid transform \\
+$\camK$                      & camera intrinsic matrix \\
+$\params$                    & model parameters \\
+$\Loss$                      & loss functional \\
+$\est{\vt{x}}$, $\pred{\est{\vt{x}}}$ & posterior and prior estimate \\
+$\mt{P}$, $\mt{Q}$, $\mt{R}$ & state, process-noise and measurement-noise covariance \\
+$s$, $d$                     & Frenet longitudinal and lateral coordinates \\
+$\heading$, $\steer$, $\wheelbase$ & heading, steering angle, wheelbase \\
+$\kappa$                     & curvature \\
+$\rng$, $\az$, $\el$, $\rr$  & radar range, azimuth, elevation, radial velocity \\
+$\meas{s}$, $\hfun{s}$, $\Rcov{s}$ & measurement, model and noise of sensor $s$ \\
+$\innov$, $\Scov$            & innovation and its covariance \\
+$g$, $h$                     & gap to lead vehicle, time gap \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\todo{Keep this table in sync with \texttt{macros.tex}. Note the collision:
+$\mt{R}$ is used for both rotation and measurement noise covariance --- either
+rename one or state the convention that context disambiguates. Likewise $h$
+(time gap) versus $\hfun{s}$ (measurement model), and $\mt{H}$ (homography)
+versus $\mt{H}^{(s)}$ (measurement Jacobian).}

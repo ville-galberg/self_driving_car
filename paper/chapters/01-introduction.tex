@@ -1,0 +1,71 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Problem statement}
+\todo{One page. What does ``self-driving'' mean for the scope chosen here:
+which operational design domain (town map, weather range, traffic density),
+which manoeuvres are in scope, which are explicitly out of scope.}
+
+\section{Why a simulator}
+\todo{CARLA \citep{dosovitskiy2017carla} as the experimental platform: closed-loop
+evaluation, reproducible seeds, and free ground truth from the semantic and depth
+cameras. Note the sim-to-real gap as an acknowledged limitation, not a goal.}
+
+\section{Sensor suite}
+The vehicle carries a forward RGB camera, a forward radar, GNSS and an IMU%
+\ifwithlidar, and a roof-mounted lidar\fi.
+The two exteroceptive sensors are deliberately complementary:
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Camera & Radar \\
+\midrule
+Range          & poor, degrades as $r^2$ (\cref{sec:camera-meas}) & direct and precise \\
+Bearing        & precise                                          & coarse \\
+Radial velocity & not observed                                    & direct (Doppler) \\
+Object class   & yes                                              & no \\
+Lane markings  & yes                                              & no \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\todo{Argue from this table why camera + radar is the minimal suite that covers
+both \emph{what} is in the scene and \emph{how far away and how fast} it is.
+The central experimental question of this write-up follows directly: how much
+does radar improve over camera alone (\cref{ch:evaluation})?}
+
+\ifwithlidar
+\todo{Lidar adds dense 3D geometry and precise position in all directions, at the
+cost of data volume and weather sensitivity. State what it was added to fix.}
+\else
+\note{Lidar is out of scope for this version. The document and the code are
+structured so that it can be added as one more sensor (\cref{sec:adding-sensor}).}
+\fi
+
+\section{System overview}
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{Camera perception} (\cref{ch:perception}): images $\mapsto$
+        segmentation, lane geometry, 2D object detections.
+  \item \textbf{Radar processing} (\cref{ch:radar}): raw detections $\mapsto$
+        clustered, ego-motion-compensated object measurements.
+\ifwithlidar
+  \item \textbf{Lidar processing} (\cref{ch:lidar}): point clouds $\mapsto$
+        ground-removed object clusters.
+\fi
+  \item \textbf{Ego state estimation} (\cref{ch:state-estimation}): GNSS, IMU and
+        radar Doppler $\mapsto$ filtered ego pose and velocity.
+  \item \textbf{Object tracking and fusion} (\cref{ch:fusion}): per-sensor object
+        measurements $\mapsto$ a single set of tracked objects with class, position
+        and velocity.
+  \item \textbf{Planning} (\cref{ch:planning}) and \textbf{control}
+        (\cref{ch:control}): tracked scene and ego state $\mapsto$ actuation.
+\end{enumerate}
+
+\todo{Block diagram (\texttt{figures/architecture.pdf}) once interfaces are frozen.}
+
+\section{What was implemented from scratch}
+\todo{Table: component | from scratch | library | notes.}
+
+\section{Notation}
+See \cref{ch:notation}.

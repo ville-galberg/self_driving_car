@@ -1,0 +1,95 @@
+\chapter{Control}
+\label{ch:control}
+
+\section{The kinematic bicycle model}
+\label{sec:bicycle}
+With state $(x,y,\heading,v)$, wheelbase $\wheelbase$ and steering angle $\steer$,
+the rear-axle reference model is
+\begin{equation}
+  \label{eq:bicycle}
+  \dot{x} = v\cos\heading, \qquad
+  \dot{y} = v\sin\heading, \qquad
+  \dot{\heading} = \frac{v}{\wheelbase}\tan\steer, \qquad
+  \dot{v} = a .
+\end{equation}
+\todo{Derive \cref{eq:bicycle} from the no-slip rolling constraint at each wheel.
+State the assumptions (no lateral tyre slip, planar motion, negligible load
+transfer) and the speed regime in which they are defensible. Then say what
+CARLA's vehicle physics actually does, which is considerably more than this ---
+the mismatch between model and plant is the reason feedback is needed at all.}
+
+\section{Pure pursuit}
+For a lookahead point at distance $\ell_d$ and lateral offset $\alpha$ from the
+heading,
+\begin{equation}
+  \label{eq:pure-pursuit}
+  \steer = \arctan\!\left(\frac{2\wheelbase \sin\alpha}{\ell_d}\right),
+  \qquad \kappa = \frac{2\sin\alpha}{\ell_d} .
+\end{equation}
+\todo{Derive by constructing the circular arc through the rear axle and the
+lookahead point, tangent to the current heading. Then analyse the speed-dependent
+lookahead $\ell_d = k v + \ell_0$: too small and the controller oscillates, too
+large and it cuts corners. Show this with a plot rather than asserting it.}
+
+\section{The Stanley controller}
+\begin{equation}
+  \steer = \theta_e + \arctan\!\left(\frac{k\, e_{\text{fa}}}{v + k_s}\right)
+\end{equation}
+\todo{Derive, and then do the part most write-ups skip: show that under the
+kinematic model the cross-track error satisfies $\dot{e} = -k e$ for small
+angles, so the error decays exponentially. This is a genuine stability proof and
+it is short.}
+
+\section{Longitudinal control}
+\begin{equation}
+  a = K_p e + K_i \int_0^t e\,\mathrm{d}\tau + K_d \dot{e},
+  \qquad e = v_{\text{ref}} - v .
+\end{equation}
+\todo{Discretise (backward Euler) and give the actual implementation, including
+anti-windup on the integral term --- without it the car overshoots badly after
+any sustained saturation, e.g.\ climbing away from a stop. Tune with
+Ziegler--Nichols as a starting point, then by hand, and report both.}
+
+\section{Following a lead vehicle}
+\label{sec:acc}
+With the lead vehicle's gap $g$ and closing rate $\dot g$ taken from its fused
+track (where radar supplies both almost directly), a constant time-gap policy
+sets the desired gap to $g_{\text{des}} = g_0 + h v$ and commands
+\begin{equation}
+  a = k_1\left(g - g_{\text{des}}\right) + k_2\,\dot{g}.
+\end{equation}
+\todo{Derive the closed-loop error dynamics and the stability condition on
+$k_1, k_2$. Then the more interesting property: \emph{string stability}, i.e.\
+whether disturbances grow or shrink along a queue of vehicles using the same
+policy, and why it requires $h > 0$. This controller is the first place in the
+stack where radar pays off in behaviour rather than in a metric.}
+
+\section{Model predictive control}
+At each step solve
+\begin{equation}
+\begin{aligned}
+  \min_{\vt{u}_{0:N-1}} \quad & \sum_{k=0}^{N-1}
+      \left( \norm{\vt{x}_k - \vt{x}^{\text{ref}}_k}^2_{\mt{Q}}
+           + \norm{\vt{u}_k}^2_{\mt{R}} \right)
+      + \norm{\vt{x}_N - \vt{x}^{\text{ref}}_N}^2_{\mt{P}} \\
+  \text{s.t.}\quad & \vt{x}_{k+1} = f(\vt{x}_k, \vt{u}_k), \qquad
+                     \vt{u}_k \in \mathcal{U}, \quad \vt{x}_k \in \mathcal{X},
+\end{aligned}
+\end{equation}
+apply $\vt{u}_0$, and repeat.
+
+\todo{Linearise $f$ about the reference to obtain a convex QP; write it in
+standard form $\min \frac12 \vt{z}\T\mt{H}\vt{z} + \vt{c}\T\vt{z}$ s.t.\
+$\mt{A}\vt{z}\le\vt{b}$ and identify $\mt{H}$, $\vt{c}$, $\mt{A}$, $\vt{b}$
+explicitly. Discuss horizon length versus solve time, and recursive feasibility.
+This is the natural place to connect to the optimisation theory from your
+coursework: KKT conditions, duality, and why a convex QP is solvable to global
+optimality in real time while the original nonlinear problem is not.}
+
+\section{Results}
+\todo{Lateral error statistics for each controller over the same routes;
+control effort; solve time for MPC. A single table comparing pure pursuit,
+Stanley and MPC is the payoff of this chapter.}
+
+\section{What went wrong}
+\wentwrong{Running list.}
