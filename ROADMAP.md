@@ -34,7 +34,7 @@ About 26 weeks of work; leave buffer around exam periods.
 
 - [ ] Install CARLA 0.9.16 on the rig
 - [ ] Install a PyTorch build with CUDA 12.8+; confirm `torch.cuda.get_device_capability()` returns `(12, 0)`
-- [ ] Repo: one package per stage (`sim`, `sensors`, `perception`, `radar`, `estimation`, `tracking`, `planning`, `control`, `eval`) plus `paper/`
+- [ ] Repo: one package per stage under `src/` (`sim`, `sensors`, `perception`, `radar`, `estimation`, `tracking`, `planning`, `control`, `evaluation`) plus `paper/`
 - [ ] `Measurement` type and `SensorModel` interface (`h`, `jacobian`, `noise`), with tests, before any sensor code
 - [ ] Rig config: camera, radar, GNSS, IMU with mounting transforms; lidar listed but disabled
 - [ ] Logger in synchronous mode with a fixed time step (0.05 s / 20 Hz to start). Per tick:
