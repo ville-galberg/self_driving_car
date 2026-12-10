@@ -25,8 +25,28 @@ $\mathcal{F}_L$ & Lidar   & \todo{define} \\
 \end{tabular}
 \end{center}
 
+\begin{definition}[Rotations and rigid transforms]
+\label{def:so3-se3}
+The \emph{special orthogonal group} is the set of $3\times3$ rotation matrices,
+\[
+  \SOthree = \set*{\mt{R} \in \R^{3\times3} \;\middle|\;
+  \mt{R}\T\mt{R} = \mt{R}\mt{R}\T = \eye_3,\ \det\mt{R} = 1 }.
+\]
+The \emph{special Euclidean group} is the set of rigid transforms,
+\[
+  \SEthree = \set*{ \begin{bmatrix} \mt{R} & \vt{t} \\ \zerovec\T & 1 \end{bmatrix}
+  \in \R^{4\times4} \;\middle|\; \mt{R} \in \SOthree,\ \vt{t} \in \R^3 }.
+\]
+\end{definition}
+The condition $\mt{R}\T\mt{R} = \eye_3$ makes $\mt{R}$ orthogonal, so it preserves
+lengths and angles and $\mt{R}\inv = \mt{R}\T$; $\det\mt{R} = 1$ excludes
+reflections, so a right-handed frame stays right-handed. A change of handedness
+(such as from CARLA's left-handed world frame to a right-handed one) has
+determinant $-1$ and is therefore \emph{not} an element of $\SEthree$.
+
 A rigid transform between frames is an element of $\SEthree$,
 \begin{equation}
+  \label{eq:se3}
   \mt{T}_{BA} =
   \begin{bmatrix} \mt{R}_{BA} & \vt{t}_{BA} \\ \zerovec\T & 1 \end{bmatrix},
   \qquad \mt{R}_{BA} \in \SOthree ,
@@ -34,7 +54,112 @@ A rigid transform between frames is an element of $\SEthree$,
 acting on homogeneous points by $\tilde{\vt{p}}_B = \mt{T}_{BA}\,\tilde{\vt{p}}_A$.
 Every sensor $s$ has a fixed mounting transform $\mt{T}_{Vs}$.
 
-\todo{Prove $\mt{T}_{BA}\inv = \begin{bsmallmatrix} \mt{R}\T & -\mt{R}\T\vt{t} \\ \zerovec\T & 1\end{bsmallmatrix}$.}
+\paragraph{What $\mt{T}_{BA}$ means.}
+The subscript is read right to left: $\mt{T}_{BA}$ takes the coordinates of a
+point expressed in frame $A$ and returns the coordinates of the \emph{same}
+point expressed in frame $B$. Multiplying out the homogeneous product gives
+\begin{equation}
+  \label{eq:se3-action}
+  \mt{T}_{BA}\begin{bmatrix} \vt{p}_A \\ 1 \end{bmatrix}
+  = \begin{bmatrix} \mt{R}_{BA}\vt{p}_A + \vt{t}_{BA} \\ 1 \end{bmatrix},
+  \qquad\text{i.e.}\qquad
+  \vt{p}_B = \mt{R}_{BA}\vt{p}_A + \vt{t}_{BA} :
+\end{equation}
+first rotate, then translate. The two blocks have a direct geometric reading.
+\begin{itemize}
+  \item The $j$-th column of $\mt{R}_{BA}$ is $\mt{R}_{BA}\vt{e}_j$, the image of
+    the $j$-th axis of $A$; so the columns of $\mt{R}_{BA}$ are the axes of
+    frame $A$ written in the coordinates of frame $B$.
+  \item Setting $\vt{p}_A = \zerovec$ gives $\vt{p}_B = \vt{t}_{BA}$; so
+    $\vt{t}_{BA}$ is the origin of frame $A$ written in the coordinates of
+    frame $B$.
+\end{itemize}
+For a mounting transform $\mt{T}_{Vs}$ this says: the columns of
+$\mt{R}_{Vs}$ are the sensor's axes seen from the vehicle, and $\vt{t}_{Vs}$ is
+where the sensor sits on the vehicle. The bottom row $(\zerovec\T, 1)$ only keeps
+the last entry of a homogeneous point equal to~$1$; it is what allows the
+translation, which is not a linear map of $\vt{p}_A$, to be written as a single
+matrix product, so that chains of frames become products of matrices.
+
+\begin{proposition}[Inverse of a rigid transform]
+\label{prop:se3-inverse}
+Let $\mt{T}_{BA}$ be as in \cref{eq:se3}, and write $\mt{R} = \mt{R}_{BA}$,
+$\vt{t} = \vt{t}_{BA}$. Then $\mt{T}_{BA}$ is invertible and
+\begin{equation}
+  \label{eq:se3-inverse}
+  \mt{T}_{BA}\inv =
+  \begin{bmatrix} \mt{R}\T & -\mt{R}\T\vt{t} \\ \zerovec\T & 1 \end{bmatrix}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Call the right-hand side of \cref{eq:se3-inverse} $\mt{S}$. By the definition of
+the inverse matrix \citep[Def.~3.24]{lauritzen2026imo} it suffices to show
+$\mt{T}_{BA}\mt{S} = \mt{S}\mt{T}_{BA} = \eye_4$; the inverse is then unique
+\citep[Exercise~3.23]{lauritzen2026imo}, so $\mt{T}_{BA}\inv = \mt{S}$.
+
+Write the matrix product \citep[Def.~3.4]{lauritzen2026imo} as
+$(\mt{M}\mt{N})_{ij} = \sum_{k=1}^{3} \mt{M}_{ik}\mt{N}_{kj} + \mt{M}_{i4}\mt{N}_{4j}$.
+Splitting off the fourth row and column in this way gives, for
+$\mt{A},\mt{A}' \in \R^{3\times3}$, $\vt{b},\vt{b}',\vt{c},\vt{c}' \in \R^3$ and
+$d,d' \in \R$, the block rule
+\begin{equation}
+  \label{eq:block-product}
+  \begin{bmatrix} \mt{A} & \vt{b} \\ \vt{c}\T & d \end{bmatrix}
+  \begin{bmatrix} \mt{A}' & \vt{b}' \\ \vt{c}'^{\mathsf{T}} & d' \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \mt{A}\mt{A}' + \vt{b}\,\vt{c}'^{\mathsf{T}} & \mt{A}\vt{b}' + d'\vt{b} \\
+    \vt{c}\T\mt{A}' + d\,\vt{c}'^{\mathsf{T}} & \vt{c}\T\vt{b}' + dd'
+  \end{bmatrix}.
+\end{equation}
+Apply \cref{eq:block-product} with $\vt{c} = \vt{c}' = \zerovec$ and $d = d' = 1$.
+Every product with a zero factor vanishes, so
+\begin{align*}
+  \mt{T}_{BA}\mt{S} &=
+  \begin{bmatrix} \mt{R}\mt{R}\T & -\mt{R}\mt{R}\T\vt{t} + \vt{t} \\ \zerovec\T & 1 \end{bmatrix}
+  = \begin{bmatrix} \eye_3 & -\vt{t} + \vt{t} \\ \zerovec\T & 1 \end{bmatrix} = \eye_4, \\
+  \mt{S}\mt{T}_{BA} &=
+  \begin{bmatrix} \mt{R}\T\mt{R} & \mt{R}\T\vt{t} - \mt{R}\T\vt{t} \\ \zerovec\T & 1 \end{bmatrix}
+  = \begin{bmatrix} \eye_3 & \zerovec \\ \zerovec\T & 1 \end{bmatrix} = \eye_4 .
+\end{align*}
+Here $\mt{R}(\mt{R}\T\vt{t}) = (\mt{R}\mt{R}\T)\vt{t}$ by the associative law
+\citep[Thm.~3.19]{lauritzen2026imo}, $\mt{R}\mt{R}\T = \mt{R}\T\mt{R} = \eye_3$ by
+\cref{def:so3-se3}, and $\eye_3\vt{t} = \vt{t}$
+\citep[Eq.~(3.6)]{lauritzen2026imo}.
+\end{proof}
+
+\paragraph{What $\mt{T}_{BA}\inv$ means.}
+The inverse undoes $\mt{T}_{BA}$, so it takes coordinates in frame $B$ back to
+coordinates in frame $A$: it is the transform in the opposite direction,
+$\mt{T}_{AB} = \mt{T}_{BA}\inv$. Solving \cref{eq:se3-action} for $\vt{p}_A$ shows
+the same thing directly,
+\[
+  \vt{p}_A = \mt{R}\T(\vt{p}_B - \vt{t}) = \mt{R}\T\vt{p}_B - \mt{R}\T\vt{t},
+\]
+which is \cref{eq:se3-inverse} applied to $\tilde{\vt{p}}_B$: undo the translation,
+then undo the rotation, in the reverse order of $\mt{T}_{BA}$. Read with the same
+rules as above:
+\begin{itemize}
+  \item $\mt{R}_{AB} = \mt{R}_{BA}\T$. Undoing a rotation needs no matrix inversion,
+    only a transpose. Its columns are the rows of $\mt{R}_{BA}$, which are the
+    axes of frame $B$ written in the coordinates of frame $A$.
+  \item $\vt{t}_{AB} = -\mt{R}_{BA}\T\vt{t}_{BA}$ is the origin of frame $B$
+    written in the coordinates of frame $A$ (put $\vt{p}_B = \zerovec$). It is
+    \emph{not} simply $-\vt{t}_{BA}$: the vector $\vt{t}_{BA}$ is expressed in
+    $B$'s coordinates, and $\mt{R}_{BA}\T$ re-expresses it in $A$'s. Forgetting
+    this rotation is a common bug when inverting transforms by hand.
+\end{itemize}
+In the stack, the mounting transform $\mt{T}_{Vs}$ takes sensor data into the
+vehicle frame, and its inverse $\mt{T}_{sV}$ takes a vehicle-frame point into the
+sensor frame, which is needed to predict a measurement from a tracked object.
+Likewise, if $\mt{T}_{WV}$ is the vehicle pose in the world, then
+$\mt{T}_{VW} = \mt{T}_{WV}\inv$ brings world-frame objects, such as map lanes,
+into the vehicle frame.
+
+The proof used only $\mt{R}\T\mt{R} = \mt{R}\mt{R}\T = \eye_3$, not
+$\det\mt{R} = 1$. Since $\mt{R}\T \in \SOthree$ (as
+$\det\mt{R}\T = \det\mt{R} = 1$), the inverse is again in $\SEthree$.
 
 % =====================================================================
 \section{A common measurement interface}
