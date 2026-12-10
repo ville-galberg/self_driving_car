@@ -9,3 +9,7 @@
 *.toc
 main.pdf
 build.log
+
+# Python
+.venv/
+__pycache__/
