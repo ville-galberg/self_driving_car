@@ -11,6 +11,14 @@ which manoeuvres are in scope, which are explicitly out of scope.}
 evaluation, reproducible seeds, and free ground truth from the semantic and depth
 cameras. Note the sim-to-real gap as an acknowledged limitation, not a goal.}
 
+\todo{Why real data as well: CARLA's sensors are noise-free unless told
+otherwise, so a stack developed only in simulation is tested against an easy,
+unrealistic case. The noise models are therefore fitted on real recordings,
+KITTI \citep{geiger2013kitti} and nuScenes \citep{caesar2020nuscenes}, added to
+CARLA's exact readings, and the results re-checked on held-out real data
+(\cref{sec:real-data}). Simulation supplies exact ground truth and controlled
+scenarios; real data supplies the noise.}
+
 \section{Sensor suite}
 The vehicle carries a forward RGB camera, a forward radar, GNSS and an IMU%
 \ifwithlidar, and a roof-mounted lidar\fi.

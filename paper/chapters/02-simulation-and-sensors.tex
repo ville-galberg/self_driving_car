@@ -7,6 +7,12 @@ fixed time step $\Delta t$. In synchronous mode every sensor delivers data for
 the same tick, which removes an entire class of timing bugs; say whether that is
 kept or whether sensors run at different rates (\cref{sec:async}).}
 
+\todo{State the CARLA version used (1.0 on Unreal Engine 5.8, or 0.9.16 on
+Unreal Engine 4 if 1.0 needs more than the 12\,GB of video memory available),
+the quality level, and that rendering is off-screen. Off-screen rendering still
+renders, so cameras work; \texttt{no\_rendering\_mode} and \texttt{-nullrhi} do
+not.}
+
 \section{Coordinate frames}
 \begin{center}
 \begin{tabular}{@{}llp{7.5cm}@{}}
@@ -161,6 +167,17 @@ The proof used only $\mt{R}\T\mt{R} = \mt{R}\mt{R}\T = \eye_3$, not
 $\det\mt{R} = 1$. Since $\mt{R}\T \in \SOthree$ (as
 $\det\mt{R}\T = \det\mt{R} = 1$), the inverse is again in $\SEthree$.
 
+\subsection{Change of handedness}
+\label{sec:handedness}
+\todo{CARLA's frames are left-handed ($x$ forward, $y$ right, $z$ up, angles in
+degrees); KITTI and nuScenes are right-handed. With
+$\mt{S} = \diag(1,-1,1)$ a point converts as $\vt{p}' = \mt{S}\vt{p}$. Derive how a
+rigid transform converts, $\mt{T}' = \tilde{\mt{S}}\,\mt{T}\,\tilde{\mt{S}}$ with
+$\tilde{\mt{S}} = \diag(\mt{S}, 1)$, show that $\mt{S}\mt{R}\mt{S} \in \SOthree$
+although $\mt{S} \notin \SOthree$, and that yaw changes sign. Sanity check: a
+point on the $x$ axis and a pure yaw rotation. Convert once, at the boundary
+between CARLA and the rest of the stack, and test the conversion.}
+
 % =====================================================================
 \section{A common measurement interface}
 \label{sec:meas-interface}
@@ -246,7 +263,8 @@ single best picture of why the two sensors are fused.}
 
 \todo{Check whether your CARLA version adds noise to radar detections. If it does
 not, add your own with the parameters above and report them, or every radar
-result in this document is optimistic.}
+result in this document is optimistic. Fit $\sigma_r$, $\sigma_\az$ and
+$\sigma_{\rr}$ on nuScenes (\cref{sec:real-data}) rather than guessing them.}
 
 \subsection{Limitations of the simulated radar}
 \todo{Real radar has multipath ghosts, clutter, low elevation resolution and
@@ -270,6 +288,51 @@ compensated.}
 \todo{GNSS with additive Gaussian noise; IMU with bias and white noise,
 $\vt{a}_m = \vt{a} + \vt{b}_a + \vt{n}_a$. Carry these symbols into
 \cref{ch:state-estimation}.}
+
+\todo{IMU white-noise density and bias instability from the Allan variance
+\citep{elsheimy2008allan} of stationary stretches of KITTI raw. KITTI's GNSS/INS
+is RTK-grade (centimetre level), far better than a consumer receiver, so the GNSS
+$\sigma$ comes from a consumer datasheet instead; say which.}
+
+% =====================================================================
+\section{Real data and fitted noise models}
+\label{sec:real-data}
+CARLA's sensors return exact values unless noise is added explicitly. Every noise
+model in this document is therefore fitted on real recordings and applied in four
+steps:
+\begin{enumerate}[label=(\roman*)]
+  \item fit the noise model on a real dataset;
+  \item read CARLA's exact value and add noise drawn from the fitted model, in our
+        own code rather than through CARLA's noise parameters, so the ground truth
+        stays exact and the noise used in every result is known;
+  \item develop and test the algorithm in CARLA;
+  \item check the result on held-out real data.
+\end{enumerate}
+
+\begin{center}
+\begin{tabular}{@{}lp{3.9cm}p{3.9cm}@{}}
+\toprule
+ & KITTI raw \citep{geiger2013kitti} & nuScenes \citep{caesar2020nuscenes} \\
+\midrule
+Camera     & front stereo, 3D boxes & 6 cameras, 3D boxes \\
+Radar      & none & 5 units, 2D detections with Doppler \\
+IMU / GNSS & RTK GNSS/INS, raw IMU at 100\,Hz & ego speed and yaw rate (CAN bus) \\
+Fitted here & IMU noise, $\Rcov{\text{cam}}$ & $\Rcov{\text{radar}}$, $\Rcov{\text{cam}}$ \\
+Checked here & ego filter (\cref{ch:state-estimation}) & Doppler ego velocity (\cref{sec:radar-ego}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\todo{Report each fitted parameter with its source and the number of samples
+behind it. For each, say how CARLA's sensor was configured to match the real one
+(resolution and field of view from the calibration files; radar field of view and
+range).}
+
+\todo{Differences that cannot be configured away: nuScenes radar detections are
+already filtered and ego-motion compensated, while CARLA returns raw range,
+azimuth, elevation and radial velocity; and a detector trained on CARLA images
+loses accuracy on real images. Statistical and geometric models transfer; learned
+appearance models do not.}
 
 \section{Data collection}
 \todo{The logging harness: synchronous tick, per-sensor streams written with a

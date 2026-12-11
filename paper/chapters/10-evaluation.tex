@@ -62,7 +62,17 @@ fast closing speeds, poor visibility).}
 \section{Other ablations}
 \todo{(i) No EKF, raw GNSS; (ii) EKF without the Doppler update;
 (iii) ImageNet-pretrained backbone versus from scratch; (iv) reduced input
-resolution; (v) pure pursuit versus Stanley versus MPC.}
+resolution; (v) pure pursuit versus Stanley versus MPC; (vi) noise-free CARLA
+sensors versus the fitted noise of \cref{sec:real-data}, to show how optimistic
+noise-free results are.}
+
+\section{Results on real data}
+\label{sec:eval-real}
+\todo{The modules that do not need closed-loop driving, run on held-out real
+data and reported next to their CARLA numbers: the ego filter on KITTI raw drives
+(GNSS input degraded to consumer-grade noise, the original RTK solution as ground
+truth) and Doppler ego velocity on nuScenes (CAN-bus speed as reference). A large
+gap between the two columns means the fitted noise models miss something.}
 
 \section{Discussion}
 \todo{Where the stack fails and which module is responsible for each failure
