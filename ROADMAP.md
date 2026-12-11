@@ -38,7 +38,7 @@ About 26 weeks of work; leave buffer around exam periods.
 - [ ] Frame conversions: CARLA's left-handed frame ↔ right-handed (flip y, negate yaw), KITTI and nuScenes calibration ↔ our frames. One function each, with tests (round trip, a known point, determinant of the rotation is +1)
 - [ ] Install a PyTorch build with CUDA 12.8+; confirm `torch.cuda.get_device_capability()` returns `(12, 0)`
 - [X] Repo: one package per stage under `src/` (`sim`, `sensors`, `perception`, `radar`, `estimation`, `tracking`, `planning`, `control`, `evaluation`) plus `paper/`
-- [ ] `Measurement` type and `SensorModel` interface (`h`, `jacobian`, `noise`), with tests, before any sensor code
+- [X] `Measurement` type and `SensorModel` interface (`h`, `jacobian`, `noise`), with tests, before any sensor code
 - [ ] Rig config: camera, radar, GNSS, IMU with mounting transforms; lidar listed but disabled
 - [ ] Logger in synchronous mode with a fixed time step (0.05 s / 20 Hz to start). Per tick:
   - [ ] RGB, semantic and depth images

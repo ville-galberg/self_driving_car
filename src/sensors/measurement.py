@@ -76,4 +76,3 @@ class Measurement:
     def dim(self) -> int:
         """Dimension m of the measurement vector z."""
         return self.z.shape[0]
-       # raise NotImplementedError
