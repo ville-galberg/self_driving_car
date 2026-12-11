@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+import math
 
 
 @dataclass(frozen=True)
@@ -41,16 +42,38 @@ class Measurement:
 
     def __post_init__(self) -> None:
         """Validate the fields.
-
-        TODO:
-            - z is 1-D with shape (m,).
-            - R has shape (m, m), is symmetric and positive definite.
-            - t is finite.
-            - Make z and R read-only (frozen=True does not stop in-place
-              writes to numpy arrays).
         """
+
+        if not math.isfinite(self.t):
+            raise ValueError(f"t must be finite, got {self.t}")
+
+        if self.z.ndim != 1:
+            raise ValueError(f"z must be 1-D with shape (m,), got shape {self.z.shape}")
+        if self.z.shape[0] == 0:
+            raise ValueError("z must have at least one element")
+
+        m = self.z.shape[0]
+        if self.R.shape != (m, m):
+            raise ValueError(f"R must have shape ({m}, {m}), got {self.R.shape}")
+        
+        if not np.allclose(self.R, self.R.T):
+            raise ValueError("R must be symmetric")
+
+        try:
+            np.linalg.cholesky(self.R)
+        except np.linalg.LinAlgError:
+            raise ValueError("R must be positive definite") from None   
+
+        z = np.array(self.z, dtype=float)   # np.array copies by default
+        R = np.array(self.R, dtype=float)
+        z.setflags(write=False)
+        R.setflags(write=False)
+        object.__setattr__(self, "z", z)
+        object.__setattr__(self, "R", R)
+        
 
     @property
     def dim(self) -> int:
         """Dimension m of the measurement vector z."""
-        raise NotImplementedError
+        return self.z.shape[0]
+       # raise NotImplementedError
